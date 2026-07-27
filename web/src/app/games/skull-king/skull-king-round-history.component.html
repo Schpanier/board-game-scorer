@@ -1,0 +1,43 @@
+<div class="table-wrap">
+  <table class="score-table">
+    <thead>
+      <tr>
+        <th>Manche</th>
+        @for (name of state.players(); track name) {
+          <th>{{ name }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (entry of roundsWithTotals(); track entry.round.roundNumber) {
+        <tr class="round-row">
+          <th>{{ entry.round.roundNumber }}</th>
+          @for (playerIndex of playerIndices(); track playerIndex) {
+            <td>
+              <span class="cell-bidactual">
+                {{ entry.round.data.bids[playerIndex] }} → {{ entry.round.data.actual[playerIndex] }}
+                @if (entry.round.data.bonuses[playerIndex]) {
+                  (+{{ entry.round.data.bonuses[playerIndex] }})
+                }
+              </span>
+              <span
+                class="cell-score"
+                [class.positive]="entry.round.scores[playerIndex] >= 0"
+                [class.negative]="entry.round.scores[playerIndex] < 0"
+              >
+                {{ entry.round.scores[playerIndex] >= 0 ? '+' : '' }}{{ entry.round.scores[playerIndex] }}
+              </span>
+              <span class="cell-total">total {{ entry.totals[playerIndex] }}</span>
+            </td>
+          }
+        </tr>
+      } @empty {
+        <tr>
+          <td [attr.colspan]="state.players().length + 1" class="hint">
+            Aucune manche jouée.
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

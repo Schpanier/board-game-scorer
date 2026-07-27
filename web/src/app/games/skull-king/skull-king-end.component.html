@@ -1,0 +1,30 @@
+<div class="card">
+  <h2>🏆 Fin de la partie</h2>
+  <div id="final-ranking">
+    @for (entry of state.ranking(); track entry.index) {
+      <div class="rank-row" [class.winner]="entry.total === maxScore()">
+        <span class="rank-position">
+          {{ entry.total === maxScore() ? '🏆' : entry.rank + '.' }}
+        </span>
+        <span class="rank-name">{{ state.players()[entry.index] }}</span>
+        <span class="rank-score">{{ entry.total }}</span>
+      </div>
+    }
+  </div>
+  <button type="button" class="btn btn-primary" (click)="requestNewGame()">Nouvelle partie</button>
+</div>
+
+<div class="card">
+  <h2>Détail des manches</h2>
+  <app-skull-king-round-history />
+</div>
+
+<app-confirm-dialog
+  [open]="showRestartConfirm()"
+  title="Nouvelle partie"
+  message="La partie terminée sera définitivement effacée. Recommencer ?"
+  confirmLabel="Recommencer"
+  cancelLabel="Annuler"
+  (confirmed)="confirmNewGame()"
+  (cancelled)="cancelNewGame()"
+/>

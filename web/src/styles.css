@@ -356,6 +356,19 @@ table.score-table thead th {
   opacity: 0.4;
 }
 
+.input-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.input-caption {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  min-width: 2.6em;
+  text-align: right;
+}
+
 tr.current-round-row th,
 tr.current-round-row td {
   background: rgba(224, 184, 75, 0.08);

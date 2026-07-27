@@ -11,4 +11,9 @@ export const routes: Routes = [
     path: 'games/wizard',
     loadChildren: () => import('./games/wizard/wizard.routes').then((m) => m.WIZARD_ROUTES),
   },
+  {
+    path: 'games/skull-king',
+    loadChildren: () =>
+      import('./games/skull-king/skull-king.routes').then((m) => m.SKULL_KING_ROUTES),
+  },
 ];

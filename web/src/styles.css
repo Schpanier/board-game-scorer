@@ -425,3 +425,13 @@ tr.row-controls .btn {
 .dialog-actions .btn {
   margin-top: 0;
 }
+
+.end-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.end-actions .btn-secondary {
+  margin-top: 0;
+}

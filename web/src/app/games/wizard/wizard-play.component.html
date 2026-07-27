@@ -165,7 +165,20 @@
   </div>
 </div>
 
-<button type="button" class="btn btn-secondary" (click)="requestNewGame()">Nouvelle partie</button>
+<div class="end-actions">
+  <button type="button" class="btn btn-primary" (click)="requestEndGame()">Terminer la partie</button>
+  <button type="button" class="btn btn-secondary" (click)="requestNewGame()">Nouvelle partie</button>
+</div>
+
+<app-confirm-dialog
+  [open]="showEndGameConfirm()"
+  title="Terminer la partie"
+  message="Arrêter la partie ici et afficher le classement des manches jouées jusqu'à présent ?"
+  confirmLabel="Oui, arrêter"
+  cancelLabel="Continuer la partie"
+  (confirmed)="confirmEndGame()"
+  (cancelled)="cancelEndGame()"
+/>
 
 <app-confirm-dialog
   [open]="showNewGameConfirm()"

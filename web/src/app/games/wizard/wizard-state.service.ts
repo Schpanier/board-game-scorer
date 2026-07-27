@@ -120,6 +120,25 @@ export class WizardStateService {
     this._session.set(null);
   }
 
+  /** Ends the game at the current round instead of playing out the remaining ones, keeping
+   *  every round played so far. Fast-forwards `currentRound` past `totalRounds` so
+   *  `isFinished` picks it up the same way it does a naturally completed game, routing to
+   *  the end screen with the ranking computed from the partial `rounds[]`. */
+  endGameEarly(): void {
+    const s = this._session();
+    if (!s) {
+      return;
+    }
+    const next: GameSession<WizardRoundData> = {
+      ...s,
+      currentRound: s.totalRounds + 1,
+      phaseIndex: 0,
+      pendingPhaseData: null,
+    };
+    this._session.set(next);
+    this.store.save(WIZARD_META.id, next);
+  }
+
   /** Corrects a completed round's bids/actual in place — any past round, not just the
    *  most recent one, since the score-sheet-style table lets every row be edited directly.
    *  Re-validates both fields (the dealer's-bid rule and the tricks-total rule) exactly as

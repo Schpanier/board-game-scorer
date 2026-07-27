@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { PlayerSetupComponent } from '../../shared/player-setup/player-setup.component';
 import { WizardEndComponent } from './wizard-end.component';
 import { WizardPlayComponent } from './wizard-play.component';
@@ -8,10 +9,11 @@ import { WIZARD_META } from './wizard.meta';
 @Component({
   selector: 'app-wizard-page',
   standalone: true,
-  imports: [PlayerSetupComponent, WizardPlayComponent, WizardEndComponent],
+  imports: [RouterLink, PlayerSetupComponent, WizardPlayComponent, WizardEndComponent],
   providers: [WizardStateService],
   template: `
     <header class="app-header">
+      <a routerLink="/" class="back-link">← Choix du jeu</a>
       <h1><span class="hat">🧙</span> Wizard <span class="subtitle">Compteur de points</span></h1>
     </header>
 

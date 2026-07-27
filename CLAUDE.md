@@ -78,8 +78,10 @@ wiring end to end (not listed in `GAME_MANIFEST`, still reachable directly, stil
   the bid total equal cards dealt).
 - `wizard-state.service.ts` — `WizardStateService` owns the `GameSession<WizardRoundData>` end to
   end: creation, `confirmBids`/`confirmResults` (validate then advance phase/round), persistence,
-  `undoLastRound()` (pops the last completed round back into bidding, scoped to the single most
-  recent round — not arbitrary history editing), `newGame()`.
+  `updateRoundData()` (re-validates and recomputes a single past round in place, scoped to that
+  one round — not arbitrary history editing), `endGameEarly()` (fast-forwards `currentRound` past
+  `totalRounds` so `isFinished` picks it up exactly like a naturally completed game, keeping
+  whatever rounds were already played), `newGame()`.
 - `wizard-page`/`wizard-play`/`wizard-end` components — setup (via the shared
   `PlayerSetupComponent`) → score-sheet → final ranking. The score table is a single table at
   all viewport widths (horizontally scrollable via `.table-wrap` on narrow screens, not swapped
@@ -92,7 +94,12 @@ wiring end to end (not listed in `GAME_MANIFEST`, still reachable directly, stil
   recompute just that round's scores — cumulative totals/ranking are derived selectors, so
   editing an old round ripples through automatically. Bid/actual inputs validate live
   (out-of-range or a rule violation disables the confirm/save button and shows an `aria-live`
-  message) rather than silently clamping.
+  message) rather than silently clamping. `wizard-play` offers two distinct end-of-game actions
+  with their own confirm-dialog copy: "Terminer la partie" (calls `endGameEarly()`, keeps the
+  rounds played and routes to the ranking) and "Nouvelle partie" (calls `newGame()`, abandons and
+  erases). `wizard-end` shows the final ranking plus a read-only round-by-round recap
+  (`WizardRoundHistoryComponent`, same bid → actual / score / running-total shape as the
+  in-progress score table, no editing) for both a naturally completed game and one ended early.
 
 When modifying scoring, round progression, or validation, `wizard-rules.ts` and
 `wizard-state.service.ts` are the two files to touch — the play/end components are purely

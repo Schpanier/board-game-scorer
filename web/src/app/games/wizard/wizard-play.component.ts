@@ -17,6 +17,7 @@ export class WizardPlayComponent {
   protected readonly bidInputs = signal<number[]>(this.freshInputs());
   protected readonly actualInputs = signal<number[]>(this.freshInputs());
   protected readonly showNewGameConfirm = signal(false);
+  protected readonly showEndGameConfirm = signal(false);
 
   /** Which past round's row is currently open for editing in the score table, or null if
    *  none. Only one row can be edited at a time. */
@@ -144,6 +145,19 @@ export class WizardPlayComponent {
 
   protected cancelNewGame(): void {
     this.showNewGameConfirm.set(false);
+  }
+
+  protected requestEndGame(): void {
+    this.showEndGameConfirm.set(true);
+  }
+
+  protected confirmEndGame(): void {
+    this.showEndGameConfirm.set(false);
+    this.state.endGameEarly();
+  }
+
+  protected cancelEndGame(): void {
+    this.showEndGameConfirm.set(false);
   }
 
   private freshInputs(): number[] {

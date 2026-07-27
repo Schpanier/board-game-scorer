@@ -1,11 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { WizardRoundHistoryComponent } from './wizard-round-history.component';
 import { WizardStateService } from './wizard-state.service';
 
 @Component({
   selector: 'app-wizard-end',
   standalone: true,
-  imports: [ConfirmDialogComponent],
+  imports: [ConfirmDialogComponent, WizardRoundHistoryComponent],
   templateUrl: './wizard-end.component.html',
 })
 export class WizardEndComponent {

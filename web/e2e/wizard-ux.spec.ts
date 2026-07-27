@@ -107,6 +107,37 @@ test('restarting from the end screen requires confirmation', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Joueurs' })).toBeVisible();
 });
 
+test('ending the game early requires confirmation and shows the ranking of rounds played so far', async ({ page }) => {
+  await startThreePlayerGame(page);
+
+  // round 1 (cardsDealt 1): everyone bids 0, Alice (seat 0) wins the only trick (mismatch, -10)
+  await fillBids(page, ['0', '0', '0']);
+  await fillActual(page, ['1', '0', '0']);
+  // round 2 (cardsDealt 2): everyone bids 0, Bob (seat 1) wins both tricks (mismatch, -20)
+  await fillBids(page, ['0', '0', '0']);
+  await fillActual(page, ['0', '2', '0']);
+
+  await expect(page.getByText('3 / 20')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Terminer la partie' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Arrêter la partie');
+
+  // cancelling keeps the game exactly where it was, still only 2 rounds in
+  await page.getByRole('button', { name: 'Continuer la partie' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('3 / 20')).toBeVisible();
+
+  // confirming ends the game with a ranking computed from just the 2 rounds played, and the
+  // full round-by-round detail is available on the end screen
+  await page.getByRole('button', { name: 'Terminer la partie' }).click();
+  await page.getByRole('button', { name: 'Oui, arrêter' }).click();
+  await expect(page.getByText('Fin de la partie')).toBeVisible();
+  await expect(page.locator('.rank-row')).toHaveCount(3);
+  await expect(page.locator('.score-table tbody tr.round-row')).toHaveCount(2);
+});
+
 test('editing a past round recomputes its score and the running totals', async ({ page }) => {
   await startThreePlayerGame(page);
 

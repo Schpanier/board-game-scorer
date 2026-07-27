@@ -113,6 +113,25 @@ describe('WizardStateService', () => {
     ]);
   });
 
+  it('endGameEarly does nothing when there is no session yet', () => {
+    expect(() => service.endGameEarly()).not.toThrow();
+    expect(service.session()).toBeNull();
+  });
+
+  it('endGameEarly marks the game finished from a partial set of rounds, keeping them', () => {
+    service.startGame(['Alice', 'Bob', 'Cid']); // totalRounds = floor(60/3) = 20
+    service.confirmBids([0, 0, 0]);
+    service.confirmResults([1, 0, 0]); // round 1 committed
+    expect(service.isFinished()).toBe(false);
+
+    service.endGameEarly();
+
+    expect(service.isFinished()).toBe(true);
+    expect(service.rounds().length).toBe(1);
+    expect(service.totals()).toEqual([-10, 20, 20]);
+    expect(store.load<WizardRoundData>('wizard')?.currentRound).toBe(21);
+  });
+
   it('newGame clears both the in-memory session and the store', () => {
     service.startGame(['Alice', 'Bob', 'Cid']);
     service.newGame();

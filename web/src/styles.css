@@ -365,7 +365,8 @@ table.score-table thead th {
 .input-caption {
   font-size: 0.68rem;
   color: var(--text-muted);
-  min-width: 2.6em;
+  width: 4.6em;
+  flex-shrink: 0;
   text-align: right;
 }
 

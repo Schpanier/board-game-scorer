@@ -44,30 +44,40 @@
               <td>
                 @if (editingRound() === entry.round.roundNumber) {
                   <div class="cell-edit">
-                    <label class="visually-hidden" [attr.for]="'edit-bid-' + entry.round.roundNumber + '-' + playerIndex">
-                      Prédiction de {{ state.players()[playerIndex] }} pour la manche {{ entry.round.roundNumber }}
-                    </label>
-                    <input
-                      [id]="'edit-bid-' + entry.round.roundNumber + '-' + playerIndex"
-                      type="number"
-                      min="0"
-                      [max]="state.cardsDealt()"
-                      step="1"
-                      [value]="editBids()[playerIndex]"
-                      (input)="updateEditBid(playerIndex, $any($event.target).value)"
-                    />
-                    <label class="visually-hidden" [attr.for]="'edit-actual-' + entry.round.roundNumber + '-' + playerIndex">
-                      Plis remportés par {{ state.players()[playerIndex] }} pour la manche {{ entry.round.roundNumber }}
-                    </label>
-                    <input
-                      [id]="'edit-actual-' + entry.round.roundNumber + '-' + playerIndex"
-                      type="number"
-                      min="0"
-                      [max]="state.cardsDealt()"
-                      step="1"
-                      [value]="editActual()[playerIndex]"
-                      (input)="updateEditActual(playerIndex, $any($event.target).value)"
-                    />
+                    <div class="input-field">
+                      <label
+                        class="input-caption"
+                        [attr.for]="'edit-bid-' + entry.round.roundNumber + '-' + playerIndex"
+                        >Prédiction</label
+                      >
+                      <input
+                        [id]="'edit-bid-' + entry.round.roundNumber + '-' + playerIndex"
+                        type="number"
+                        min="0"
+                        [max]="state.cardsDealt()"
+                        step="1"
+                        [attr.aria-label]="'Prédiction de ' + state.players()[playerIndex] + ' pour la manche ' + entry.round.roundNumber"
+                        [value]="editBids()[playerIndex]"
+                        (input)="updateEditBid(playerIndex, $any($event.target).value)"
+                      />
+                    </div>
+                    <div class="input-field">
+                      <label
+                        class="input-caption"
+                        [attr.for]="'edit-actual-' + entry.round.roundNumber + '-' + playerIndex"
+                        >Plis</label
+                      >
+                      <input
+                        [id]="'edit-actual-' + entry.round.roundNumber + '-' + playerIndex"
+                        type="number"
+                        min="0"
+                        [max]="state.cardsDealt()"
+                        step="1"
+                        [attr.aria-label]="'Plis remportés par ' + state.players()[playerIndex] + ' pour la manche ' + entry.round.roundNumber"
+                        [value]="editActual()[playerIndex]"
+                        (input)="updateEditActual(playerIndex, $any($event.target).value)"
+                      />
+                    </div>
                   </div>
                 } @else {
                   <span class="cell-bidactual">
@@ -111,32 +121,34 @@
           @for (playerIndex of playerIndices(); track playerIndex) {
             <td>
               <div class="cell-edit">
-                <label class="visually-hidden" [attr.for]="'bid-' + playerIndex">
-                  Prédiction de {{ state.players()[playerIndex] }}
-                </label>
-                <input
-                  [id]="'bid-' + playerIndex"
-                  type="number"
-                  min="0"
-                  [max]="state.cardsDealt()"
-                  step="1"
-                  [disabled]="state.phase() === 'results'"
-                  [value]="bidInputs()[playerIndex]"
-                  (input)="updateBid(playerIndex, $any($event.target).value)"
-                />
-                <label class="visually-hidden" [attr.for]="'actual-' + playerIndex">
-                  Plis remportés par {{ state.players()[playerIndex] }}
-                </label>
-                <input
-                  [id]="'actual-' + playerIndex"
-                  type="number"
-                  min="0"
-                  [max]="state.cardsDealt()"
-                  step="1"
-                  [disabled]="state.phase() === 'bidding'"
-                  [value]="actualInputs()[playerIndex]"
-                  (input)="updateActual(playerIndex, $any($event.target).value)"
-                />
+                <div class="input-field">
+                  <label class="input-caption" [attr.for]="'bid-' + playerIndex">Prédiction</label>
+                  <input
+                    [id]="'bid-' + playerIndex"
+                    type="number"
+                    min="0"
+                    [max]="state.cardsDealt()"
+                    step="1"
+                    [disabled]="state.phase() === 'results'"
+                    [attr.aria-label]="'Prédiction de ' + state.players()[playerIndex]"
+                    [value]="bidInputs()[playerIndex]"
+                    (input)="updateBid(playerIndex, $any($event.target).value)"
+                  />
+                </div>
+                <div class="input-field">
+                  <label class="input-caption" [attr.for]="'actual-' + playerIndex">Plis</label>
+                  <input
+                    [id]="'actual-' + playerIndex"
+                    type="number"
+                    min="0"
+                    [max]="state.cardsDealt()"
+                    step="1"
+                    [disabled]="state.phase() === 'bidding'"
+                    [attr.aria-label]="'Plis remportés par ' + state.players()[playerIndex]"
+                    [value]="actualInputs()[playerIndex]"
+                    (input)="updateActual(playerIndex, $any($event.target).value)"
+                  />
+                </div>
               </div>
             </td>
           }

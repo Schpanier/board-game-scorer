@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { PageMetaService } from '../../core/page-meta.service';
 import { PlayerSetupComponent } from '../../shared/player-setup/player-setup.component';
 import { WizardEndComponent } from './wizard-end.component';
 import { WizardPlayComponent } from './wizard-play.component';
@@ -34,4 +35,8 @@ import { WIZARD_META } from './wizard.meta';
 export class WizardPageComponent {
   protected readonly state = inject(WizardStateService);
   protected readonly meta = WIZARD_META;
+
+  constructor() {
+    inject(PageMetaService).setForGame(this.meta);
+  }
 }

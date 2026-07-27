@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { PageMetaService } from '../../core/page-meta.service';
 import { PlayerSetupComponent } from '../../shared/player-setup/player-setup.component';
 import { SkullKingEndComponent } from './skull-king-end.component';
 import { SkullKingPlayComponent } from './skull-king-play.component';
@@ -34,4 +35,8 @@ import { SKULL_KING_META } from './skull-king.meta';
 export class SkullKingPageComponent {
   protected readonly state = inject(SkullKingStateService);
   protected readonly meta = SKULL_KING_META;
+
+  constructor() {
+    inject(PageMetaService).setForGame(this.meta);
+  }
 }

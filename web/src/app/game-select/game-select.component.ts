@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GAME_MANIFEST } from '../core/game-manifest';
+import { PageMetaService } from '../core/page-meta.service';
 
 @Component({
   selector: 'app-game-select',
@@ -11,4 +12,8 @@ import { GAME_MANIFEST } from '../core/game-manifest';
 })
 export class GameSelectComponent {
   protected readonly games = GAME_MANIFEST;
+
+  constructor() {
+    inject(PageMetaService).reset();
+  }
 }

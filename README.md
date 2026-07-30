@@ -1,41 +1,63 @@
 # Nintendo4 — Compteur de points
 
-Appli web pour suivre les scores de jeux de société/cartes. **Wizard** (3 à 6 joueurs)
-est le premier jeu disponible ; l'architecture est conçue pour en ajouter d'autres sans
-retoucher les jeux existants.
+Appli web pour suivre les scores de jeux de société/cartes. **Wizard** (3 à 6 joueurs) et
+**Skull King** (2 à 8 joueurs) sont les jeux disponibles ; l'architecture est conçue pour en
+ajouter d'autres sans retoucher les jeux existants.
 
 Déployée sur GitHub Pages : https://arsen69.github.io/Nintendo4/
 
-## Fonctionnalités (Wizard)
+## Fonctionnalités communes
 
-- Configuration de la partie : nombre de joueurs (3 à 6) et noms, avec vérification des
-  doublons et sauvegarde du brouillon de configuration.
-- Nombre de manches calculé automatiquement (`60 / nombre de joueurs`).
-- À chaque manche : saisie des prédictions de plis (avec la règle du donneur : son
-  annonce ne peut pas rendre le total des annonces égal au nombre de cartes distribuées),
-  puis des plis réellement remportés (le total doit correspondre au nombre de cartes
-  distribuées). Validation visible en direct, pas de correction silencieuse.
-- Calcul automatique des scores selon les règles officielles :
-  - prédiction correcte : `20 + 10 × plis remportés`
-  - prédiction incorrecte : `-10 × écart entre la prédiction et le résultat`
-- Tableau récapitulatif des scores manche par manche avec total cumulé — présentation
-  responsive (cartes empilées sur petit écran, tableau sur grand écran).
-- Annulation de la dernière manche en cas d'erreur de saisie.
-- Classement final à la fin de la partie (avec égalité possible).
+- Configuration de la partie : nombre de joueurs (selon le jeu) et noms, avec vérification
+  des doublons et sauvegarde du brouillon de configuration.
+- À chaque manche : saisie des mises/prédictions puis des plis réellement remportés (le
+  total doit correspondre au nombre de cartes distribuées). Validation visible en direct,
+  pas de correction silencieuse.
+- Feuille de score manche par manche avec total cumulé, modifiable : cliquer sur le numéro
+  d'une manche passée permet de la corriger, ce qui recalcule son score et se répercute
+  automatiquement sur les totaux et le classement.
+- Deux façons de terminer une partie : "Terminer la partie" (arrête au stade actuel et
+  affiche le classement des manches déjà jouées) ou "Nouvelle partie" (abandonne et
+  recommence).
+- Classement final à la fin de la partie (avec égalité possible), avec un récapitulatif
+  manche par manche en lecture seule.
 - Sauvegarde automatique de la partie en cours dans le navigateur (`localStorage`) :
   un rechargement de page ne fait pas perdre la partie en cours.
+- L'onglet du navigateur (titre + favicon) reflète le jeu en cours.
+
+## Wizard
+
+- Nombre de manches calculé automatiquement (`60 / nombre de joueurs`).
+- Règle du donneur : son annonce ne peut pas rendre le total des annonces égal au nombre
+  de cartes distribuées.
+- Calcul des scores selon les règles officielles :
+  - prédiction correcte : `20 + 10 × plis remportés`
+  - prédiction incorrecte : `-10 × écart entre la prédiction et le résultat`
+
+## Skull King
+
+- 10 manches fixes, de 1 à 10 cartes distribuées.
+- Pas de règle du donneur : aucune contrainte sur les mises elles-mêmes.
+- Calcul des scores :
+  - mise à 0 réussie (0 pli) : `+10 × cartes distribuées`
+  - mise à 0 ratée (1+ plis) : `-10 × cartes distribuées`
+  - mise > 0 réussie : `+20 × mise`
+  - mise > 0 ratée : `-10 × écart entre la mise et le résultat`
+  - points bonus (14, capture de Pirate/Sirène/Skull King) saisis manuellement et ajoutés
+    au score, que la mise soit réussie ou non.
 
 ## Structure du projet
 
 ```
 web/            Application Angular (le workspace vit ici, pas à la racine, pour
                  laisser la place à un futur module backend en frère de web/)
-  src/app/core/          Abstraction générique multi-jeux (GameDefinition, GameSession,
-                          persistance, classement) — voir web/STYLE.md pour les choix de style
-  src/app/games/wizard/  Règles et écrans spécifiques à Wizard
-  src/app/shared/        Composants réutilisables entre jeux (saisie des joueurs, dialogue
-                          de confirmation)
-  e2e/                   Tests de bout en bout (Playwright)
+  src/app/core/              Abstraction générique multi-jeux (GameDefinition, GameSession,
+                              persistance, classement) — voir web/STYLE.md pour les choix de style
+  src/app/games/wizard/      Règles et écrans spécifiques à Wizard
+  src/app/games/skull-king/  Règles et écrans spécifiques à Skull King
+  src/app/shared/            Composants réutilisables entre jeux (saisie des joueurs, dialogue
+                              de confirmation)
+  e2e/                       Tests de bout en bout (Playwright)
 .github/workflows/deploy.yml   Déploiement GitHub Pages sur chaque push sur main
 ```
 

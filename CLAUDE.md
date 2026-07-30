@@ -5,10 +5,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 A multi-game score-tracking web app, built with **Angular** (standalone components + signals, no
-NgModules, no NgRx). **Wizard** (3–6 players) is the first game; the architecture is designed so a
-second game is one manifest entry + one new lazy route, with zero changes to Wizard's files. No
-backend yet — everything persists to `localStorage`, behind an abstraction so a backend can be
-swapped in later without a rewrite.
+NgModules, no NgRx). **Wizard** (3–6 players) is the first game and **Skull King** (2–8 players)
+the second; the architecture is designed so each new game is one manifest entry + one new lazy
+route, with zero changes to other games' files. No backend yet — everything persists to
+`localStorage`, behind an abstraction so a backend can be swapped in later without a rewrite.
 
 The Angular workspace lives in `web/` (not the repo root), so a future Spring Boot `api/` module can
 be added later as a root-level sibling with zero directory churn. The legacy vanilla-JS single-game
@@ -52,13 +52,17 @@ Two levels, so generic session mechanics stay separate from game-specific rules:
   reusable by every game (ties share a rank).
 - `setup-draft.ts` — a separate, lighter `scoreboard:<gameId>:setup-draft` key so the setup screen
   survives a reload mid-typing, without polluting the committed session key.
+- `page-meta.service.ts` — `PageMetaService`: `setForGame(meta)` sets the browser tab title to
+  `"<Game> - Compteur de points"` and swaps the favicon to that game's `icon` emoji (as an inline
+  SVG data URI); `reset()` restores the neutral app-wide default. Each game's page component calls
+  `setForGame` in its constructor; `GameSelectComponent` calls `reset()`.
 
 ### Routing (`app.routes.ts`)
 
 `/` → `GameSelectComponent` (tile grid from `GAME_MANIFEST`). Each game is lazy-loaded at
 `/games/:id` via `loadChildren`. `games/fixture` is a dev-only, non-real game proving the engine
 wiring end to end (not listed in `GAME_MANIFEST`, still reachable directly, still covered by tests)
-— don't remove it when adding a real second game; it's a regression check on the abstraction itself.
+— don't remove it when adding a new game; it's a regression check on the abstraction itself.
 
 ### Shared components (`web/src/app/shared/`)
 
@@ -105,11 +109,33 @@ When modifying scoring, round progression, or validation, `wizard-rules.ts` and
 `wizard-state.service.ts` are the two files to touch — the play/end components are purely
 presentational over `WizardStateService`'s signals.
 
+### Skull King (`web/src/app/games/skull-king/`)
+
+Mirrors Wizard's architecture and screen shape deliberately (see `skull-king-state.service.ts`'s
+own header comment) — same `page`/`play`/`end`/`round-history` component split, same
+editable-score-sheet UI, same two end-of-game actions — so the two games stay structurally
+consistent for anyone jumping between them. The differences are all in the rules:
+
+- `skull-king-rules.ts` — fixed `skullKingTotalRounds()` of 10 (not player-count-derived like
+  Wizard's), `skullKingCardsDealt` (= round number), `skullKingDealerIndex` (rotates one seat per
+  round, no bidding-order rotation the way Wizard has), and `computeSkullKingScore`: bid 0 and 0
+  tricks won → `+10 × cardsDealt`, bid 0 and 1+ tricks won → `-10 × cardsDealt`, bid > 0 and
+  matched → `+20 × bid`, bid > 0 and missed → `-10 × |bid - actual|` — plus a manually-entered
+  `bonus` (14s kept, captured Pirates/Mermaids/Skull King) always added on top, since the app
+  doesn't simulate card play. `skullKingValidateRoundInput` only checks the tricks-won total
+  against cards dealt — unlike Wizard, there's no dealer's-bid restriction.
+- `skull-king-state.service.ts` — `SkullKingStateService`, same shape as `WizardStateService`
+  (`confirmBids`/`confirmResults`/`updateRoundData`/`endGameEarly`/`newGame`), extended to also
+  carry each player's per-round `bonuses` alongside `bids`/`actual`.
+- `skull-king-play` adds a third "Bonus" input alongside bid/actual in both the current-round row
+  and a past round's edit state (`edit-bonus-<roundNumber>-<playerIndex>` ids), alongside the same
+  `bid-`/`actual-`/`edit-bid-`/`edit-actual-` id scheme Wizard uses.
+
 ## Testing
 
 - Unit/component tests (`*.spec.ts`, run via `npm test`) cover pure logic (`wizard-rules`,
-  `ranking`, `player-name-utils`) and component/service behavior via Angular's `TestBed`, using a
-  fake `GameStateStore`/`localStorage` rather than the real browser APIs.
+  `skull-king-rules`, `ranking`, `player-name-utils`) and component/service behavior via Angular's
+  `TestBed`, using a fake `GameStateStore`/`localStorage` rather than the real browser APIs.
 - `web/e2e/*.spec.ts` (run via `npm run e2e`) drive a real headless Chromium browser end to end —
   full game playthroughs, the responsive score-table breakpoint, confirm-dialog flows, editing a
   past round, and asserting zero console errors. The current-round row stays mounted across the

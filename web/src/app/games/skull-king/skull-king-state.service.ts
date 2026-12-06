@@ -84,15 +84,16 @@ export class SkullKingStateService {
     return null;
   }
 
-  /** Returns an error message if the tricks-won total is rejected, otherwise commits the
-   *  round, advances to the next round's bidding phase, and returns null. */
-  confirmResults(actual: number[], bonuses: number[]): string | null {
+  /** Returns an error message if the tricks-won total is rejected (expected total lowered by
+   *  one when krakenPlayed), otherwise commits the round, advances to the next round's bidding
+   *  phase, and returns null. */
+  confirmResults(actual: number[], bonuses: number[], krakenPlayed = false): string | null {
     const s = this._session();
     if (!s) {
       return null;
     }
     const ctx = { players: s.players, roundNumber: s.currentRound };
-    const error = skullKingValidateRoundInput({ actual }, ctx);
+    const error = skullKingValidateRoundInput({ actual, krakenPlayed }, ctx);
     if (error) {
       return error;
     }
@@ -102,7 +103,7 @@ export class SkullKingStateService {
     const record: RoundRecord<SkullKingRoundData> = {
       roundNumber: s.currentRound,
       dealerRoleIndex: skullKingDealerIndex(s.currentRound, s.players.length),
-      data: { bids, actual, bonuses },
+      data: { bids, actual, bonuses, krakenPlayed },
       scores,
     };
 
@@ -140,7 +141,8 @@ export class SkullKingStateService {
     this.store.save(SKULL_KING_META.id, next);
   }
 
-  /** Corrects a completed round's bids/actual/bonuses in place, re-validates, recomputes
+  /** Corrects a completed round's bids/actual/bonuses/krakenPlayed in place, re-validates
+   *  (the tricks-won total is checked against the Kraken-adjusted expected total), recomputes
    *  that round's scores, and leaves currentRound/phaseIndex untouched. Returns an error
    *  message if rejected, otherwise null. */
   updateRoundData(
@@ -148,6 +150,7 @@ export class SkullKingStateService {
     bids: number[],
     actual: number[],
     bonuses: number[],
+    krakenPlayed = false,
   ): string | null {
     const s = this._session();
     if (!s) {
@@ -159,14 +162,16 @@ export class SkullKingStateService {
     if (bidsError) {
       return bidsError;
     }
-    const actualError = skullKingValidateRoundInput({ actual }, ctx);
+    const actualError = skullKingValidateRoundInput({ actual, krakenPlayed }, ctx);
     if (actualError) {
       return actualError;
     }
 
     const scores = skullKingComputeRoundScores({ bids, actual, bonuses }, ctx);
     const rounds = s.rounds.map((r) =>
-      r.roundNumber === roundNumber ? { ...r, data: { bids, actual, bonuses }, scores } : r,
+      r.roundNumber === roundNumber
+        ? { ...r, data: { bids, actual, bonuses, krakenPlayed }, scores }
+        : r,
     );
     const next: GameSession<SkullKingRoundData> = { ...s, rounds };
     this._session.set(next);

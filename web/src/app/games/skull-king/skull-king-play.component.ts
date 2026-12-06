@@ -17,6 +17,8 @@ export class SkullKingPlayComponent {
   protected readonly bidInputs = signal<number[]>(this.freshInputs());
   protected readonly actualInputs = signal<number[]>(this.freshInputs());
   protected readonly bonusInputs = signal<number[]>(this.freshInputs());
+  /** Whether the Kraken was played in the round in progress (its trick is discarded). */
+  protected readonly krakenInput = signal(false);
   protected readonly showNewGameConfirm = signal(false);
   protected readonly showEndGameConfirm = signal(false);
 
@@ -26,6 +28,7 @@ export class SkullKingPlayComponent {
   protected readonly editBids = signal<number[]>([]);
   protected readonly editActual = signal<number[]>([]);
   protected readonly editBonuses = signal<number[]>([]);
+  protected readonly editKraken = signal(false);
 
   protected readonly playerIndices = computed(() => this.state.players().map((_, i) => i));
 
@@ -45,7 +48,7 @@ export class SkullKingPlayComponent {
       'nombre de plis remportés',
       (values) =>
         skullKingValidateRoundInput(
-          { actual: values },
+          { actual: values, krakenPlayed: this.krakenInput() },
           { players: this.state.players(), roundNumber: this.state.currentRound() },
         ),
     );
@@ -73,7 +76,7 @@ export class SkullKingPlayComponent {
         skullKingValidateRoundInput({ bids: values }, ctx),
       ) ??
       validateBidOrActual(this.editActual(), cardsDealt, 'nombre de plis remportés', (values) =>
-        skullKingValidateRoundInput({ actual: values }, ctx),
+        skullKingValidateRoundInput({ actual: values, krakenPlayed: this.editKraken() }, ctx),
       ) ??
       validateBonuses(this.editBonuses())
     );
@@ -105,6 +108,7 @@ export class SkullKingPlayComponent {
     if (!error) {
       this.actualInputs.set(this.freshInputs());
       this.bonusInputs.set(this.freshInputs());
+      this.krakenInput.set(false);
     }
   }
 
@@ -112,10 +116,19 @@ export class SkullKingPlayComponent {
     if (this.actualsError()) {
       return;
     }
-    const error = this.state.confirmResults(this.actualInputs(), this.bonusInputs());
+    const error = this.state.confirmResults(
+      this.actualInputs(),
+      this.bonusInputs(),
+      this.krakenInput(),
+    );
     if (!error) {
       this.bidInputs.set(this.freshInputs());
+      this.krakenInput.set(false);
     }
+  }
+
+  protected toggleKraken(checked: boolean): void {
+    this.krakenInput.set(checked);
   }
 
   protected startEdit(roundNumber: number): void {
@@ -126,7 +139,12 @@ export class SkullKingPlayComponent {
     this.editBids.set([...round.data.bids]);
     this.editActual.set([...round.data.actual]);
     this.editBonuses.set([...round.data.bonuses]);
+    this.editKraken.set(round.data.krakenPlayed ?? false);
     this.editingRound.set(roundNumber);
+  }
+
+  protected toggleEditKraken(checked: boolean): void {
+    this.editKraken.set(checked);
   }
 
   protected updateEditBid(playerIndex: number, value: string): void {
@@ -157,6 +175,7 @@ export class SkullKingPlayComponent {
       this.editBids(),
       this.editActual(),
       this.editBonuses(),
+      this.editKraken(),
     );
     if (!error) {
       this.editingRound.set(null);

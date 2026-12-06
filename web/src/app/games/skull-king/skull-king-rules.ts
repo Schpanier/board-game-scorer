@@ -9,6 +9,10 @@ export interface SkullKingRoundData {
    *  King) — the app doesn't simulate card play, so these mirror the paper score sheet's
    *  bonus column (F), filled in by the players themselves. Always >= 0. */
   bonuses: number[];
+  /** True when the Kraken was played this round: its trick is discarded and nobody wins
+   *  it, so the tricks-won total is cardsDealt - 1. Optional so sessions saved before this
+   *  field existed still load (absent = false). Doesn't affect scoring. */
+  krakenPlayed?: boolean;
 }
 
 export const SKULL_KING_PHASES = ['bidding', 'results'] as const;
@@ -19,6 +23,12 @@ export function skullKingTotalRounds(): number {
 
 export function skullKingCardsDealt(roundNumber: number): number {
   return roundNumber;
+}
+
+/** Number of tricks players must collectively win this round. With the Kraken played, its
+ *  trick is discarded (nobody wins it), so one fewer trick is won than cards were dealt. */
+export function skullKingExpectedTricks(cardsDealt: number, krakenPlayed = false): number {
+  return krakenPlayed ? cardsDealt - 1 : cardsDealt;
 }
 
 export function skullKingDealerIndex(roundNumber: number, playerCount: number): number {
@@ -65,19 +75,24 @@ export function skullKingComputeRoundScores(data: SkullKingRoundData, ctx: Round
 
 /** Validates whichever phase's data is fully present. Unlike Wizard, Skull King places no
  *  restriction on the bids themselves (no dealer's-bid rule) — only the tricks-won total
- *  for a completed round must equal the number of cards dealt. Returns null (no error)
- *  while a phase's data is still partially entered, or once it's fully entered and valid. */
+ *  for a completed round must equal the expected total: the number of cards dealt, or one
+ *  fewer when the Kraken was played (its discarded trick is won by nobody). Returns null (no
+ *  error) while a phase's data is still partially entered, or once it's fully entered and valid. */
 export function skullKingValidateRoundInput(
   data: Partial<SkullKingRoundData>,
   ctx: RoundContext,
 ): string | null {
   const playerCount = ctx.players.length;
   const cardsDealt = skullKingCardsDealt(ctx.roundNumber);
+  const krakenPlayed = data.krakenPlayed ?? false;
+  const expected = skullKingExpectedTricks(cardsDealt, krakenPlayed);
 
   if (data.actual && data.actual.length === playerCount) {
     const sum = data.actual.reduce((a, b) => a + b, 0);
-    if (sum !== cardsDealt) {
-      return `Le total des plis remportés (${sum}) doit être égal au nombre de cartes distribuées (${cardsDealt}).`;
+    if (sum !== expected) {
+      return krakenPlayed
+        ? `Le total des plis remportés (${sum}) doit être égal au nombre de cartes distribuées moins le pli défaussé par le Kraken (${expected}).`
+        : `Le total des plis remportés (${sum}) doit être égal au nombre de cartes distribuées (${cardsDealt}).`;
     }
   }
 

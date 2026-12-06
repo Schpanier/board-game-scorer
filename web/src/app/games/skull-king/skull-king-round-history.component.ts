@@ -9,6 +9,7 @@ import { SkullKingStateService } from './skull-king-state.service';
   selector: 'app-skull-king-round-history',
   standalone: true,
   templateUrl: './skull-king-round-history.component.html',
+  styleUrl: './skull-king-round-history.component.css',
 })
 export class SkullKingRoundHistoryComponent {
   protected readonly state = inject(SkullKingStateService);

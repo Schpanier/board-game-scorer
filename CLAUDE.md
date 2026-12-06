@@ -16,7 +16,7 @@ version of this app has been decommissioned; there is no `index.html`/`css`/`js`
 anymore.
 
 Deployed to GitHub Pages on every push to `main` (`.github/workflows/deploy.yml`):
-https://arsen69.github.io/Nintendo4/
+https://schpanier.github.io/board-game-scorer/
 
 ## Running it
 

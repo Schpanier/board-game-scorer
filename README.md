@@ -1,10 +1,26 @@
-# Nintendo4 — Compteur de points
+# Board Game Scorer — Compteur de points
 
-Appli web pour suivre les scores de jeux de société/cartes. **Wizard** (3 à 6 joueurs) et
-**Skull King** (2 à 8 joueurs) sont les jeux disponibles ; l'architecture est conçue pour en
-ajouter d'autres sans retoucher les jeux existants.
+Appli web pour tenir la feuille de score de jeux de cartes à plis, directement sur la table
+de jeu depuis un téléphone. **Wizard** (3 à 6 joueurs) et **Skull King** (2 à 8 joueurs) sont
+disponibles ; l'architecture est conçue pour ajouter un jeu sans retoucher les existants.
 
-Déployée sur GitHub Pages : https://arsen69.github.io/Nintendo4/
+**Démo :** https://schpanier.github.io/board-game-scorer/
+
+**Stack :** Angular 22 (composants standalone, signals, routes lazy-loadées, sans NgModules ni
+NgRx) · TypeScript · Vitest · Playwright · GitHub Actions → GitHub Pages. Pas de backend pour
+l'instant : la persistance passe par une abstraction `GameStateStore` (implémentation
+`localStorage`), prévue pour accueillir une API Spring Boot plus tard.
+
+## Points d'architecture
+
+- **Moteur multi-jeux générique** (`core/`) : une partie = une `GameSession` (joueurs, manches,
+  phases), un jeu = une `GameDefinition` (nombre de manches, phases, calcul des scores,
+  validation). Ajouter un jeu = une entrée de manifeste + une route lazy.
+- **Règles en fonctions pures**, testées unitairement, séparées des composants qui ne font
+  que de l'affichage au-dessus de services à base de signals.
+- **Un faux jeu « fixture »**, hors du menu, sert de test de non-régression du moteur lui-même.
+- **Tests de bout en bout** Playwright : parties complètes, correction d'une manche passée,
+  dialogues de confirmation, absence d'erreurs console.
 
 ## Fonctionnalités communes
 

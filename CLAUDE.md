@@ -123,13 +123,18 @@ consistent for anyone jumping between them. The differences are all in the rules
   matched → `+20 × bid`, bid > 0 and missed → `-10 × |bid - actual|` — plus a manually-entered
   `bonus` (14s kept, captured Pirates/Mermaids/Skull King) always added on top, since the app
   doesn't simulate card play. `skullKingValidateRoundInput` only checks the tricks-won total
-  against cards dealt — unlike Wizard, there's no dealer's-bid restriction.
+  against cards dealt — unlike Wizard, there's no dealer's-bid restriction. The optional
+  `SkullKingRoundData.krakenPlayed` flag (absent = false, so sessions saved before it existed
+  still load) lowers that expected total to `cardsDealt − 1` via `skullKingExpectedTricks`,
+  because the Kraken's discarded trick is won by nobody; it has no effect on scoring.
 - `skull-king-state.service.ts` — `SkullKingStateService`, same shape as `WizardStateService`
   (`confirmBids`/`confirmResults`/`updateRoundData`/`endGameEarly`/`newGame`), extended to also
   carry each player's per-round `bonuses` alongside `bids`/`actual`.
 - `skull-king-play` adds a third "Bonus" input alongside bid/actual in both the current-round row
   and a past round's edit state (`edit-bonus-<roundNumber>-<playerIndex>` ids), alongside the same
-  `bid-`/`actual-`/`edit-bid-`/`edit-actual-` id scheme Wizard uses.
+  `bid-`/`actual-`/`edit-bid-`/`edit-actual-` id scheme Wizard uses. The "Kraken joué" checkbox
+  sets `krakenPlayed`: `#kraken-current` in the current round (results phase) and
+  `#edit-kraken-<roundNumber>` when a past round is open for editing.
 
 ## Testing
 
@@ -143,3 +148,5 @@ consistent for anyone jumping between them. The differences are all in the rules
   DOM-swap to wait out; select its inputs via `input[id^="bid-"]`/`input[id^="actual-"]` (fixed
   player-column order, not bidding order) rather than a phase-scoped class. A past round's edit
   inputs use `input[id^="edit-bid-<roundNumber>-"]`/`input[id^="edit-actual-<roundNumber>-"]`.
+  Skull King's Kraken checkbox is `#kraken-current` (current round) or `#edit-kraken-<roundNumber>`
+  (past round being edited).

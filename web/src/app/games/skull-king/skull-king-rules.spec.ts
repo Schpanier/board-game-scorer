@@ -3,6 +3,7 @@ import {
   skullKingCardsDealt,
   skullKingComputeRoundScores,
   skullKingDealerIndex,
+  skullKingExpectedTricks,
   skullKingRoundConfig,
   skullKingTotalRounds,
   skullKingValidateRoundInput,
@@ -93,5 +94,63 @@ describe('skullKingValidateRoundInput', () => {
 
   it('accepts a completed actual-tricks set that sums to cards dealt', () => {
     expect(skullKingValidateRoundInput({ actual: [1, 1, 1, 0] }, ctx)).toBeNull();
+  });
+});
+
+describe('skullKingExpectedTricks', () => {
+  it('equals the cards dealt when the Kraken was not played', () => {
+    expect(skullKingExpectedTricks(5)).toBe(5);
+    expect(skullKingExpectedTricks(5, false)).toBe(5);
+  });
+
+  it('is one fewer than the cards dealt when the Kraken was played', () => {
+    expect(skullKingExpectedTricks(5, true)).toBe(4);
+  });
+});
+
+describe('skullKingValidateRoundInput with the Kraken', () => {
+  const ctx = { players: ['Alice', 'Bob', 'Cid'], roundNumber: 3 };
+
+  it('without the Kraken, requires the tricks total to equal cards dealt', () => {
+    expect(skullKingValidateRoundInput({ actual: [1, 1, 1] }, ctx)).toBeNull();
+    const error = skullKingValidateRoundInput({ actual: [1, 1, 0] }, ctx);
+    expect(error).toContain('nombre de cartes distribuées (3)');
+    expect(error).not.toContain('Kraken');
+  });
+
+  it('with the Kraken, requires the tricks total to equal cards dealt minus one', () => {
+    expect(skullKingValidateRoundInput({ actual: [1, 1, 0], krakenPlayed: true }, ctx)).toBeNull();
+    const error = skullKingValidateRoundInput({ actual: [1, 1, 1], krakenPlayed: true }, ctx);
+    expect(error).toContain('Kraken');
+    expect(error).toContain('(2)');
+  });
+
+  it('accepts a zero total in round 1 with the Kraken (the only trick is discarded)', () => {
+    const round1 = { players: ['Alice', 'Bob', 'Cid'], roundNumber: 1 };
+    expect(
+      skullKingValidateRoundInput({ actual: [0, 0, 0], krakenPlayed: true }, round1),
+    ).toBeNull();
+  });
+
+  it('treats an absent krakenPlayed flag exactly like false', () => {
+    expect(skullKingValidateRoundInput({ actual: [1, 1, 0] }, ctx)).toEqual(
+      skullKingValidateRoundInput({ actual: [1, 1, 0], krakenPlayed: false }, ctx),
+    );
+    expect(skullKingValidateRoundInput({ actual: [1, 1, 1] }, ctx)).toEqual(
+      skullKingValidateRoundInput({ actual: [1, 1, 1], krakenPlayed: false }, ctx),
+    );
+  });
+
+  it('does not change the scores computed for the same bids and actual tricks', () => {
+    const bids = [1, 1, 0];
+    const actual = [1, 0, 1];
+    const bonuses = [0, 0, 0];
+    const withoutFlag = skullKingComputeRoundScores({ bids, actual, bonuses }, ctx);
+    const withKraken = skullKingComputeRoundScores(
+      { bids, actual, bonuses, krakenPlayed: true },
+      ctx,
+    );
+    expect(withKraken).toEqual(withoutFlag);
+    expect(withKraken).toEqual([20, -10, -30]);
   });
 });

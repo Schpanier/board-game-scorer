@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { GameSession } from '../../core/game-session';
+import { GameSession, RoundRecord } from '../../core/game-session';
 import { GAME_STATE_STORE, GameStateStore } from '../../core/game-state-store';
 import { SkullKingStateService } from './skull-king-state.service';
 import { SkullKingRoundData } from './skull-king-rules';
@@ -144,7 +144,7 @@ describe('SkullKingStateService', () => {
     expect(service.rounds()[0].data.actual).toEqual([0, 0, 0, 1]);
   });
 
-  it("updateRoundData corrects a past round in place, recomputing its scores and the cumulative totals", () => {
+  it('updateRoundData corrects a past round in place, recomputing its scores and the cumulative totals', () => {
     service.startGame(['Alice', 'Bob', 'Cid', 'Dan']);
     service.confirmBids([0, 0, 0, 0]);
     service.confirmResults([0, 0, 0, 1], [0, 0, 0, 0]); // round 1: Dan wins, scores [10,10,10,-10]
@@ -158,11 +158,95 @@ describe('SkullKingStateService', () => {
       bids: [0, 0, 0, 0],
       actual: [1, 0, 0, 0],
       bonuses: [20, 0, 0, 0],
+      krakenPlayed: false,
     });
     expect(service.rounds()[0].scores).toEqual([10, 10, 10, 10]);
     // round 2 untouched, and currentRound/phase unaffected by editing history
     expect(service.rounds()[1].scores).toEqual([20, 20, -20, 20]);
     expect(service.currentRound()).toBe(3);
     expect(service.totals()).toEqual([30, 30, -10, 30]);
+  });
+
+  it('confirmResults with the Kraken accepts a tricks total of cards dealt minus one and records the flag', () => {
+    service.startGame(['Alice', 'Bob', 'Cid']);
+    service.confirmBids([0, 0, 0]);
+    // round 1, cardsDealt = 1: with the Kraken, the only trick is discarded, so 0 tricks won
+    const error = service.confirmResults([0, 0, 0], [0, 0, 0], true);
+    expect(error).toBeNull();
+    expect(service.rounds()[0].data.krakenPlayed).toBe(true);
+    expect(service.currentRound()).toBe(2);
+  });
+
+  it('confirmResults without the Kraken rejects a tricks total of cards dealt minus one', () => {
+    service.startGame(['Alice', 'Bob', 'Cid']);
+    service.confirmBids([0, 0, 0]);
+    const error = service.confirmResults([0, 0, 0], [0, 0, 0]);
+    expect(error).toContain('doit être égal');
+    expect(error).not.toContain('Kraken');
+    expect(service.rounds().length).toBe(0);
+  });
+
+  it('confirmResults with the Kraken still rejects a tricks total equal to cards dealt', () => {
+    service.startGame(['Alice', 'Bob', 'Cid']);
+    service.confirmBids([0, 0, 0]);
+    service.confirmResults([0, 0, 1], [0, 0, 0], true);
+    // 1 trick won (== cards dealt) while the Kraken was played: must be rejected
+    expect(service.rounds().length).toBe(0);
+  });
+
+  it('updateRoundData with the Kraken accepts cards dealt minus one, persists the flag, and recomputes scores', () => {
+    service.startGame(['Alice', 'Bob', 'Cid', 'Dan']);
+    service.confirmBids([0, 0, 0, 0]);
+    service.confirmResults([0, 0, 0, 1], [0, 0, 0, 0]); // round 1, no Kraken
+    service.confirmBids([0, 0, 0, 0]);
+    service.confirmResults([0, 0, 2, 0], [0, 0, 0, 0]); // round 2 (cardsDealt 2), no Kraken
+    expect(service.rounds()[1].scores).toEqual([20, 20, -20, 20]);
+
+    // Round 2 turns out to have had the Kraken: 2 cards dealt, 1 discarded trick, 1 won.
+    const error = service.updateRoundData(2, [0, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 0], true);
+    expect(error).toBeNull();
+    expect(service.rounds()[1].data.krakenPlayed).toBe(true);
+    // Cid still missed his bid of 0, so the score is the same: the flag itself doesn't score.
+    expect(service.rounds()[1].scores).toEqual([20, 20, -20, 20]);
+    expect(service.currentRound()).toBe(3);
+  });
+
+  it('updateRoundData without the Kraken rejects a past round whose total is cards dealt minus one', () => {
+    service.startGame(['Alice', 'Bob', 'Cid', 'Dan']);
+    service.confirmBids([0, 0, 0, 0]);
+    service.confirmResults([0, 0, 0, 1], [0, 0, 0, 0]); // round 1, Kraken played
+    service.updateRoundData(1, [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], true);
+
+    const error = service.updateRoundData(1, [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], false);
+    expect(error).toContain('doit être égal');
+    expect(service.rounds()[0].data.krakenPlayed).toBe(true);
+  });
+
+  it('loads a session saved before krakenPlayed existed, and updateRoundData still works on it', () => {
+    // Shape written by the app before the krakenPlayed field was introduced: no such key.
+    const legacyRound: RoundRecord<SkullKingRoundData> = {
+      roundNumber: 1,
+      dealerRoleIndex: 0,
+      data: { bids: [0, 0, 0, 0], actual: [0, 0, 0, 1], bonuses: [0, 0, 0, 0] },
+      scores: [10, 10, 10, -10],
+    };
+    store.save('skull-king', {
+      gameId: 'skull-king',
+      players: ['Alice', 'Bob', 'Cid', 'Dan'],
+      totalRounds: 10,
+      currentRound: 2,
+      phaseIndex: 0,
+      pendingPhaseData: null,
+      rounds: [legacyRound],
+    });
+
+    const reloaded = TestBed.runInInjectionContext(() => new SkullKingStateService());
+    expect(reloaded.rounds().length).toBe(1);
+    expect(reloaded.totals()).toEqual([10, 10, 10, -10]);
+
+    const error = reloaded.updateRoundData(1, [0, 0, 0, 0], [1, 0, 0, 0], [0, 0, 0, 0]);
+    expect(error).toBeNull();
+    // Alice bid 0 and now won the trick (-10); the other three bid 0 and won nothing (+10 each).
+    expect(reloaded.rounds()[0].scores).toEqual([-10, 10, 10, 10]);
   });
 });

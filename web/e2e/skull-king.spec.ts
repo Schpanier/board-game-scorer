@@ -101,3 +101,75 @@ test('play a full 3-player Skull King game', async ({ page }) => {
 
   expect(consoleErrors).toEqual([]);
 });
+
+/** Records a round in which the Kraken was played: its trick is discarded, so the tricks won
+ *  total is cards dealt minus one, and the round is only accepted with the Kraken checkbox
+ *  ticked. Then checks that the checkbox can be toggled when correcting a past round. */
+test('record a Kraken-discarded trick in round 2 and correct it afterwards', async ({ page }) => {
+  test.setTimeout(60_000);
+  const consoleErrors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      consoleErrors.push(msg.text());
+    }
+  });
+  page.on('pageerror', (e) => consoleErrors.push(String(e)));
+
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Skull King' }).click();
+  await expect(page.getByRole('heading', { name: 'Joueurs' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Augmenter le nombre de joueurs' }).click();
+  const nameInputs = page.locator('.player-names input');
+  await nameInputs.nth(0).fill('Alice');
+  await nameInputs.nth(1).fill('Bob');
+  await nameInputs.nth(2).fill('Cid');
+  await page.getByRole('button', { name: 'Commencer la partie' }).click();
+
+  // Round 1 (cardsDealt 1), played normally: everyone bids 0, Alice takes the only trick.
+  const bidInputs = page.locator('input[id^="bid-"]');
+  await bidInputs.nth(0).fill('0');
+  await bidInputs.nth(1).fill('0');
+  await bidInputs.nth(2).fill('0');
+  await page.getByRole('button', { name: 'Valider les mises' }).click();
+  const actualInputs = page.locator('input[id^="actual-"]');
+  await actualInputs.nth(0).fill('1');
+  await actualInputs.nth(1).fill('0');
+  await actualInputs.nth(2).fill('0');
+  await page.getByRole('button', { name: 'Valider les résultats' }).click();
+
+  // Round 2 (cardsDealt 2): the Kraken is played, so only 1 trick is won among the 3 players.
+  await expect(page.getByText('2 / 10')).toBeVisible();
+  await bidInputs.nth(0).fill('0');
+  await bidInputs.nth(1).fill('0');
+  await bidInputs.nth(2).fill('0');
+  await page.getByRole('button', { name: 'Valider les mises' }).click();
+
+  await actualInputs.nth(0).fill('1');
+  await actualInputs.nth(1).fill('0');
+  await actualInputs.nth(2).fill('0');
+  const validateResults = page.getByRole('button', { name: 'Valider les résultats' });
+  // Without the Kraken, 1 trick won out of 2 dealt is rejected.
+  await expect(validateResults).toBeDisabled();
+  await expect(page.locator('.row-controls p.error')).toContainText('(1)');
+
+  await page.locator('#kraken-current').check();
+  await expect(validateResults).toBeEnabled();
+  await validateResults.click();
+
+  // Round 3 is now current: the score table has the completed round 2 flagged with the Kraken.
+  await expect(page.getByText('3 / 10')).toBeVisible();
+  await expect(page.locator('.score-table tbody tr.round-row').nth(1)).toContainText('🐙');
+
+  // Correcting round 2: its Kraken checkbox reflects the saved value, and unticking it makes
+  // the saved total (1 of 2 tricks) invalid, so saving is blocked until it is ticked again.
+  await page.getByRole('button', { name: 'Modifier la manche 2' }).click();
+  await expect(page.locator('#edit-kraken-2')).toBeChecked();
+  await page.locator('#edit-kraken-2').uncheck();
+  await expect(page.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+  await page.locator('#edit-kraken-2').check();
+  await expect(page.getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
+  await expect(page.locator('.score-table tbody tr.round-row').nth(1)).toContainText('🐙');
+
+  expect(consoleErrors).toEqual([]);
+});
